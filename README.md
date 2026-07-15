@@ -154,3 +154,23 @@ CLI 输出为 JSON 格式，方便 agent 解析:
 - 1: 业务错误
 - 2: 配置错误
 - 3: 连接错误
+
+## 故障排除
+
+### 命令返回空数组 `[]`
+
+**最常见的原因：token 缓存过期。** 遇到 `schedule list`、`report list` 等命令返回空数组时，先清除 token 缓存：
+
+```bash
+rm -f ~/.frcli/tokens/*.json
+```
+
+然后重新运行命令。
+
+### SSL 连接问题
+
+可通过环境变量 `FRCLI_CA_CERT` 指定 CA 证书路径：
+
+```bash
+export FRCLI_CA_CERT=/path/to/ca-cert.pem
+```
