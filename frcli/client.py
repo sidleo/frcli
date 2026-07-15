@@ -15,22 +15,18 @@ from .exceptions import (
 
 
 def _configure_ssl():
-    """配置 SSL 以支持 legacy renegotiation 和内部 CA 证书"""
+    """配置 SSL 以支持 legacy renegotiation"""
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
     ctx.set_ciphers("DEFAULT:@SECLEVEL=1")
     ctx.options |= ssl.OP_LEGACY_SERVER_CONNECT
 
-    # 加载永辉内部 CA 证书
-    cacerts_path = Path("/Users/zhang3/Downloads/cacerts")
-    if cacerts_path.exists():
-        try:
-            pem_path = Path("/tmp/yonghui.pem")
-            if pem_path.exists():
-                ctx.load_verify_locations(pem_path)
-        except Exception:
-            pass
+    # 加载自定义 CA 证书（如果存在）
+    # 证书路径可通过环境变量 FRCLI_CA_CERT 指定
+    ca_cert = os.environ.get("FRCLI_CA_CERT")
+    if ca_cert and Path(ca_cert).exists():
+        ctx.load_verify_locations(ca_cert)
 
     return ctx
 
