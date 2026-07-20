@@ -13,9 +13,6 @@ pip install -e .
 # 运行 CLI
 frcli --help
 frcli <command> --help
-
-# 测试
-pytest tests/
 ```
 
 ## 架构要点
@@ -24,7 +21,7 @@ pytest tests/
 - **核心**: `frcli/client.py` → `FineReportClient` 类，封装所有 HTTP API 调用
 - **认证**: `frcli/auth.py` → `TokenManager`，JWT token 缓存到 `~/.frcli/tokens/`
 - **配置**: `frcli/config.py` → 多实例配置，路径 `~/.frcli/config.yaml`
-- **命令组**: `frcli/commands/` → server, export, query, schedule, report
+- **命令组**: `frcli/commands/` → server, export, schedule, report
 
 ## FineReport API 关键路径
 
@@ -36,7 +33,7 @@ pytest tests/
 
 ## SSL 配置
 
-永辉服务器使用内部 CA 证书。`client.py` 中的 `_configure_ssl()` 加载 `/tmp/yonghui.pem`（从 `/Users/zhang3/Downloads/cacerts` 提取）。
+通过环境变量 `FRCLI_CA_CERT` 指定 CA 证书路径。不设置时使用系统默认信任链。
 
 ## 已验证的 API 端点
 
@@ -45,20 +42,22 @@ pytest tests/
 | 文件列表 | `/v10/templates/all` | GET |
 | 数据集定义 | `/view/report?reportlet=xxx&format=cpt` | GET |
 | 报表导出 | `/view/report?reportlet=xxx&format=pdf/excel/...` | GET |
-| 报表数据 | `/view/report?reportlet=xxx&format=excel` → openpyxl 解析 | GET |
 | 定时任务列表 | `/v10/schedule/task/names` | GET |
 | 定时任务搜索 | `/v10/schedule/task/search` | POST (json: `{taskName: xxx}`) |
 | 创建定时任务 | `/v10/schedule/task` | POST |
+| 更新定时任务 | `/v10/schedule/task` | PUT (json 需包含 `id` 字段) |
 | 删除定时任务 | `/v10/schedule/task/deletes` | POST (json: `{ids: [...]}`) |
 | 执行定时任务 | `/v10/schedule/task/{id}/once` | POST |
+| 执行历史 | `/v10/schedule/task/log/info` | POST |
 
 ## 不可用的 API
 
 - `report upload` / `report delete` — 服务器不支持 Web API 操作
-- `dataset preview` (`/v10/dataset/preview`) — 需要管理员权限，普通用户返回 `Fine-Dec_No_Privilege_Access_Page`
+- `dataset preview` (`/v10/dataset/preview`) — 需要管理员权限
 
 ## 已知问题
 
-- Token 缓存可能导致旧 token 被使用。遇到认证错误时先清除缓存: `rm -f ~/.frcli/tokens/*.json`
+- **Token 缓存过期是最常见问题**。遇到命令返回空数组 `[]` 时，先清除缓存: `rm -f ~/.frcli/tokens/*.json`
 - `follow_redirects=False` 是必须的，否则 Authorization header 会丢失
 - 导出 HTML 错误页面（非实际文件）时 HTTP 状态码仍是 200，需检查响应内容判断是否成功
+- schedule update 需要在请求体中包含 `id` 字段，否则更新不生效
